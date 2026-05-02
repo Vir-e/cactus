@@ -1,0 +1,42 @@
+services:
+  cactus_db:
+    image: postgres:15
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=1234
+      - POSTGRES_DB=cactus_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  cactus_backend:
+    build: ./cactus_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./cactus_backend:/app
+    depends_on:
+      - cactus_db
+    environment:
+      - DATABASE_URL=postgresql://postgres:1234@cactus_db:5432/cactus_db
+      - SECRET_KEY=una_clave_muy_secreta_y_larga_12345
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+  cactus_front:
+    build: ./cactus_front
+    ports:
+      - "5173:5173"
+    volumes:
+      # Mapea tu código local al contenedor para ver cambios en tiempo real
+      - ./cactus_front:/app
+      # Protege los node_modules del contenedor para que no se mezclen con los locales
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - cactus_backend
+
+volumes:
+  postgres_data:
